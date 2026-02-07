@@ -1,0 +1,183 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Creator Core Ultra - Branding Suite</title>
+    <link href="https://fonts.googleapis.com/css2?family=Bangers&family=Permanent+Marker&family=Roboto+Condensed:wght@700&family=Oswald:wght@700&family=Lobster&family=Anton&family=Righteous&family=Fredoka+One&family=Titan+One&family=Luckiest+Guy&family=Creepster&family=Press+Start+2P&family=Monoton&family=Pacifico&display=swap" rel="stylesheet">
+    <style>
+        :root { --bg: #09090b; --ui: #18181b; --accent: #3b82f6; --panel: #27272a; --text: #f4f4f5; }
+        body { font-family: 'Inter', sans-serif; background: var(--bg); color: var(--text); margin: 0; display: flex; height: 100vh; overflow: hidden; }
+        .sidebar { width: 480px; background: var(--ui); padding: 20px; overflow-y: auto; border-right: 1px solid #333; }
+        .canvas-area { flex: 1; display: flex; align-items: center; justify-content: center; background: #000; padding: 20px; }
+        .tool-box { background: var(--panel); padding: 15px; border-radius: 12px; margin-bottom: 15px; border: 1px solid #3f3f46; }
+        h3 { font-size: 11px; text-transform: uppercase; color: var(--accent); margin: 0 0 10px 0; letter-spacing: 1.5px; }
+        select, input, button { width: 100%; padding: 10px; border-radius: 6px; border: 1px solid #3f3f46; background: #09090b; color: white; margin-bottom: 8px; font-size: 13px; box-sizing: border-box; }
+        .grid-2 { display: grid; grid-template-columns: 1fr 1fr; gap: 10px; }
+        .emoji-kbd { height: 120px; overflow-y: auto; background: #000; padding: 10px; border-radius: 8px; display: grid; grid-template-columns: repeat(6, 1fr); gap: 8px; font-size: 22px; cursor: pointer; }
+        .btn-bake { background: var(--accent); border: none; font-weight: bold; cursor: pointer; padding: 15px; color: white; font-size: 15px; }
+        video { width: 100%; border-radius: 8px; margin-bottom: 10px; border: 1px solid #3f3f46; }
+        canvas { max-width: 100%; max-height: 80vh; border: 2px solid var(--accent); box-shadow: 0 0 50px rgba(0,0,0,0.8); }
+    </style>
+</head>
+<body>
+
+<div class="sidebar">
+    <h2 style="margin:0 0 15px 0; color:var(--accent);">📐 Creator Core Studio</h2>
+    
+    <div class="tool-box">
+        <h3>1. Format & Media</h3>
+        <input type="file" id="vidIn" accept="video/*">
+        <video id="v" controls></video>
+        <select id="sizePreset">
+            <option value="1280/720">YouTube Thumbnail (16:9)</option>
+            <option value="1080/1920">TikTok / Reels (9:16)</option>
+            <option value="1200/627">LinkedIn Post (1.91:1)</option>
+            <option value="1080/1080">Square (1:1)</option>
+        </select>
+    </div>
+
+    <div class="tool-box">
+        <h3>2. Independent Logo Directions</h3>
+        <input type="file" id="logoIn" multiple accept="image/*">
+        <div id="logoControls"></div>
+        <p style="font-size:10px; color:#888;">Upload logos, then set directions for each below.</p>
+    </div>
+
+    <div class="tool-box">
+        <h3>3. Effects & Grading</h3>
+        <div class="grid-2">
+            <label style="font-size:10px;">Brightness</label><input type="range" id="br" min="50" max="200" value="100">
+            <label style="font-size:10px;">Contrast</label><input type="range" id="co" min="50" max="250" value="100">
+        </div>
+        <select id="fx">
+            <option value="none">Standard</option>
+            <option value="paper">✂️ Pro Paper Cutout</option>
+            <option value="doodle">✏️ Pro Doodle Sketch</option>
+            <option value="funky">🔥 Funky Glow</option>
+        </select>
+        <select id="filt">
+            <option value="none">No Filter</option>
+            <option value="contrast(1.7) saturate(1.6)">Vivid Funky</option>
+            <option value="grayscale(1) contrast(1.2)">Emoji Noir</option>
+            <option value="sepia(0.8)">Vintage Paper</option>
+        </select>
+    </div>
+
+    <div class="tool-box">
+        <h3>4. Typography (15 Fonts)</h3>
+        <input type="text" id="tText" placeholder="Headline...">
+        <select id="tFont">
+            <option value="Bangers">Bangers</option>
+            <option value="'Permanent Marker'">Marker</option>
+            <option value="Anton">Anton</option>
+            <option value="'Luckiest Guy'">Luckiest Guy</option>
+            <option value="Impact">Impact Classic</option>
+        </select>
+        <div class="grid-2">
+            <input type="color" id="tCol" value="#ffffff">
+            <button onclick="toggleBold()"><b>B</b></button>
+        </div>
+    </div>
+
+    <div class="tool-box">
+        <h3>5. Emoji Keyboard</h3>
+        <div class="emoji-kbd" id="kbd"></div>
+    </div>
+
+    <button class="btn-bake" onclick="bake()">BAKE DESIGN</button>
+    <button class="btn-bake" style="background:#10b981; margin-top:5px;" onclick="dl()">DOWNLOAD PNG</button>
+</div>
+
+<div class="canvas-area"><canvas id="c"></canvas></div>
+
+<script>
+    const vid = document.getElementById('v'), can = document.getElementById('c'), ctx = can.getContext('2d');
+    let layers = { logos: [], emojis: [], isBold: false };
+
+    // Emoji Init
+    const ems = ["😂","🔥","😱","💯","🚀","👀","✨","✔️","⚠️","💰","💎","👑","⭐","📍","🔔","📢"];
+    ems.forEach(e => {
+        let s = document.createElement('span'); s.innerText = e;
+        s.onclick = () => { layers.emojis.push({e, x: Math.random()*0.8, y: Math.random()*0.8}); bake(); };
+        document.getElementById('kbd').appendChild(s);
+    });
+
+    document.getElementById('vidIn').onchange = (e) => vid.src = URL.createObjectURL(e.target.files[0]);
+    
+    document.getElementById('logoIn').onchange = (e) => {
+        const files = Array.from(e.target.files);
+        files.forEach((file, index) => {
+            const img = new Image();
+            img.src = URL.createObjectURL(file);
+            img.onload = () => {
+                layers.logos.push({ img, pos: 'tr' });
+                addLogoUI(index, file.name);
+                bake();
+            };
+        });
+    };
+
+    function addLogoUI(idx, name) {
+        const div = document.createElement('div');
+        div.innerHTML = `<label style="font-size:10px;">Logo ${idx+1}: ${name.substring(0,10)}...</label>
+            <select onchange="updateLogoPos(${idx}, this.value)">
+                <option value="tr">Top Right</option><option value="tl">Top Left</option>
+                <option value="br">Bottom Right</option><option value="bl">Bottom Left</option>
+            </select>`;
+        document.getElementById('logoControls').appendChild(div);
+    }
+
+    function updateLogoPos(idx, val) { layers.logos[idx].pos = val; bake(); }
+    function toggleBold() { layers.isBold = !layers.isBold; bake(); }
+
+    function bake() {
+        const [W, H] = document.getElementById('sizePreset').value.split('/').map(Number);
+        can.width = W; can.height = H;
+        
+        ctx.filter = `${document.getElementById('filt').value} brightness(${document.getElementById('br').value}%) contrast(${document.getElementById('co').value}%)`;
+        const vR = vid.videoWidth / vid.videoHeight, tR = W / H;
+        let dW = W, dH = H;
+        if (vR > tR) dW = H * vR; else dH = W / vR;
+        ctx.drawImage(vid, (W - dW)/2, (H - dH)/2, dW, dH);
+        ctx.filter = "none";
+
+        const fx = document.getElementById('fx').value;
+        if (fx === 'paper') {
+            ctx.save(); ctx.strokeStyle = "white"; ctx.lineWidth = W * 0.025; ctx.shadowBlur = 40; ctx.shadowColor = "rgba(0,0,0,0.8)";
+            ctx.beginPath(); ctx.moveTo(40,40); ctx.lineTo(W-40, 50); ctx.lineTo(W-50, H-40); ctx.lineTo(50, H-50); ctx.closePath();
+            ctx.stroke(); ctx.restore(); //
+        } else if (fx === 'doodle') {
+            ctx.strokeStyle = "#FFEB3B"; ctx.lineWidth = W * 0.015; ctx.setLineDash([20, 15]);
+            ctx.beginPath(); 
+            for(let i=0; i<360; i+=15){
+                let r = (W*0.3) + Math.random()*30;
+                let rad = i*Math.PI/180;
+                ctx.lineTo(W/2 + r*Math.cos(rad), H/2 + r*Math.sin(rad));
+            }
+            ctx.closePath(); ctx.stroke(); ctx.setLineDash([]); //
+        }
+
+        // Text Layer
+        const txt = document.getElementById('tText').value;
+        if(txt) {
+            ctx.font = `${layers.isBold?'bold ':''}${H*0.13}px ${document.getElementById('tFont').value}`;
+            ctx.fillStyle = document.getElementById('tCol').value; ctx.textAlign = "center";
+            ctx.shadowColor = "black"; ctx.shadowBlur = 20;
+            ctx.fillText(txt.toUpperCase(), W/2, H*0.85);
+        }
+
+        // Independent Logos
+        layers.logos.forEach((lg, i) => {
+            let lx = lg.pos.includes('r') ? W-220 : 40;
+            let ly = lg.pos.includes('b') ? H-140 : 40;
+            ctx.drawImage(lg.img, lx, ly, 180, 100);
+        });
+
+        layers.emojis.forEach(em => { ctx.font = `${H*0.12}px Arial`; ctx.fillText(em.e, em.x*W, em.y*H); });
+    }
+
+    function dl() { const l = document.createElement('a'); l.download = 'custom-thumb.png'; l.href = can.toDataURL(); l.click(); }
+</script>
+</body>
+</html>
